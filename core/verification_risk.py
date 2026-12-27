@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from typing import Any, Mapping, Sequence
 
@@ -10,6 +10,7 @@ RELATED_WINDOW = timedelta(days=7)
 EXACT_IP_REVIEW_WINDOW = timedelta(days=30)
 NEW_ACCOUNT_WINDOW = timedelta(days=30)
 NEW_SERVER_MEMBER_WINDOW = timedelta(days=30)
+RECENT_MEMBER_REVIEW_WINDOW = timedelta(days=3)
 NEW_ACCOUNT_SCORE = 5
 NEW_SERVER_MEMBER_SCORE = 5
 COUNTRY_NETWORK_MATCH_SCORE = 10
@@ -93,6 +94,23 @@ def _is_within_window(
         return False
     age = max(timedelta(0), current_time - _utc_datetime(value))
     return age <= window
+
+
+def is_recent_server_member(joined_at: datetime | None, *, now: datetime) -> bool:
+    return _is_within_window(joined_at, _utc_datetime(now), RECENT_MEMBER_REVIEW_WINDOW)
+
+
+def require_recent_member_review(
+    assessment: RiskAssessment, joined_at: datetime | None, *, now: datetime,
+) -> RiskAssessment:
+    if not is_recent_server_member(joined_at, now=now):
+        return assessment
+    reason = "Ingreso al servidor en los ultimos 3 dias: revision manual obligatoria"
+    return replace(
+        assessment,
+        decision="review",
+        reasons=tuple(dict.fromkeys((*assessment.reasons, reason))),
+    )
 
 
 def assess_verification_risk(

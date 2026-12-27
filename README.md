@@ -100,6 +100,13 @@ debe usar `0.0.0.0/0` ni `::/0`.
 
 - Riesgo menor de 30: aprobacion automatica.
 - Riesgo de 30 a 64: revision manual persistente en el canal de staff.
+- Los miembros que ingresaron al servidor hace hasta 72 horas (inclusive)
+  pasan obligatoriamente a revision en `STAFF_CHANNEL_ID`, conservando el
+  puntaje y las evidencias originales. El motivo queda guardado en el intento
+  y aparece en el aviso con los botones de aceptar/rechazar. Esta regla se
+  aplica tambien si los proveedores VPN no estan disponibles; no se otorga
+  el rol automaticamente. No cambia las verificaciones ya completadas ni
+  el comando administrativo explicito `/forzar_verificacion`.
 - Riesgo de 65 o mas: rechazo automatico.
 - Un proveedor VPN positivo envia a revision; dos positivos rechazan.
 - Si ambos proveedores VPN fallan, no se decide y se solicita otro intento.

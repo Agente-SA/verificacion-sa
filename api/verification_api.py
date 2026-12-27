@@ -33,7 +33,10 @@ from core.config import (
     VERIFIED_ROLE_ID,
     VERIFICATION_PUBLIC_URL,
 )
-from core.verification_risk import RiskAssessment, assess_verification_risk
+from core.verification_risk import (
+    RiskAssessment, assess_verification_risk,
+    is_recent_server_member, require_recent_member_review,
+)
 from core.verification_security import (
     ExpiredVerificationToken,
     InvalidVerificationToken,
@@ -1175,6 +1178,9 @@ def create_verification_app(bot) -> web.Application:
             return _error_response("temporarily_unavailable", 503)
 
         current_time = datetime.now(timezone.utc)
+        recent_member_review_required = is_recent_server_member(
+            member.joined_at, now=current_time,
+        )
         vpn_check = await check_vpn_services(client_ip)
         attempt = None
         assessment = None
@@ -1238,6 +1244,7 @@ def create_verification_app(bot) -> web.Application:
                     vpn_check.available_count == 0
                     and not regional_review_role_ids
                     and not direct_review_required
+                    and not recent_member_review_required
                 ):
                     await database.finalize_verification_attempt(
                         attempt["id"],
@@ -1281,6 +1288,9 @@ def create_verification_app(bot) -> web.Application:
                     assessment = _force_direct_manual_review(
                         assessment,
                         direct_review_required,
+                    )
+                    assessment = require_recent_member_review(
+                        assessment, member.joined_at, now=current_time,
                     )
                     logger.info(
                         (
@@ -1352,6 +1362,7 @@ def create_verification_app(bot) -> web.Application:
             vpn_check.available_count == 0
             and not regional_review_role_ids
             and not direct_review_required
+            and not recent_member_review_required
         ):
             await _send_private_result(
                 bot,
